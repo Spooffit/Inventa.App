@@ -50,7 +50,8 @@ def equipment_detail(request, pk):
         pk=pk,
     )
     return render_equipment_card(
-        request, entry, layout=LAYOUT, back_route="inventory:employee-equipment",
+        request, entry, layout=LAYOUT,
+        back_route="inventory:employee-equipment",
         download_route="inventory:employee-equipment-attachment",
     )
 

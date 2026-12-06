@@ -28,7 +28,9 @@ def create_demo_users():
     users = get_user_model().objects
     missing = [key for _, _, key in ACCOUNTS if not os.environ.get(key)]
     if missing:
-        raise CommandError("Задайте переменные окружения: " + ", ".join(missing))
+        raise CommandError(
+            "Задайте переменные окружения: " + ", ".join(missing)
+        )
     existing = users.filter(
         username__in=[username for username, _, _ in ACCOUNTS]
     ).values_list("username", flat=True)
@@ -40,7 +42,9 @@ def create_demo_users():
     call_command("setup_roles", stdout=StringIO())
     result = {}
     for username, role, key in ACCOUNTS:
-        user = users.model(username=username, is_staff=role == roles.ADMINISTRATOR)
+        user = users.model(
+            username=username, is_staff=role == roles.ADMINISTRATOR
+        )
         password = os.environ[key]
         try:
             validate_password(password, user)
@@ -60,7 +64,9 @@ def seed_accounting(department, specialist, employee):
     office = models.Location.objects.create(
         department=department, code="DEMO-OFFICE", name="Демо-кабинет"
     )
-    category = models.EquipmentCategory.objects.create(name="Демо-оборудование")
+    category = models.EquipmentCategory.objects.create(
+        name="Демо-оборудование"
+    )
     notebook, monitor, printer = (
         services.register_equipment(
             actor=specialist, inventory_number=number, name=name,
@@ -116,9 +122,7 @@ def seed_accounting(department, specialist, employee):
 
 
 def seed_attachment(notebook, specialist):
-    source = (
-        Path(models.__file__).parent / "static" / "inventory" / "equipment.webp"
-    )
+    source = Path(models.__file__).parent / "static/inventory/equipment.webp"
     with Image.open(source) as image, BytesIO() as thumbnail:
         image.thumbnail((600, 400))
         image.convert("RGB").save(thumbnail, format="JPEG")
@@ -147,7 +151,9 @@ class Command(BaseCommand):
 
         users = create_demo_users()
         specialist = users[roles.SPECIALIST]
-        notebook = seed_accounting(department, specialist, users[roles.EMPLOYEE])
+        notebook = seed_accounting(
+            department, specialist, users[roles.EMPLOYEE]
+        )
         seed_attachment(notebook, specialist)
         models.FeedbackMessage.objects.bulk_create([
             models.FeedbackMessage(

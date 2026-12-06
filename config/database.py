@@ -18,11 +18,15 @@ def database_settings(url):
         }
 
     if not url.startswith(("postgresql://", "postgres://")):
-        raise ImproperlyConfigured("DATABASE_URL должна быть ссылкой PostgreSQL.")
+        raise ImproperlyConfigured(
+            "DATABASE_URL должна быть ссылкой PostgreSQL."
+        )
     try:
         options = conninfo_to_dict(url)
     except ProgrammingError:
-        raise ImproperlyConfigured("Некорректная строка DATABASE_URL.") from None
+        raise ImproperlyConfigured(
+            "Некорректная строка DATABASE_URL."
+        ) from None
     if not all(options.get(field) for field in ("host", "dbname", "user")):
         raise ImproperlyConfigured(
             "В DATABASE_URL укажите сервер, базу данных и пользователя."

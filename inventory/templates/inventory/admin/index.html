@@ -1,0 +1,6 @@
+{% extends "admin/index.html" %}
+{% block nav-breadcrumbs %}
+  <div class="breadcrumbs">
+    {% include "inventory/home_breadcrumbs.html" with current=title admin_crumbs=True only %}
+  </div>
+{% endblock %}

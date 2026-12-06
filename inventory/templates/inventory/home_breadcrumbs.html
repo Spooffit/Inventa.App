@@ -1,0 +1,5 @@
+<nav class="crumbs" aria-label="Хлебные крошки">
+  <a href="{% url 'public:home' %}">Главная</a>
+  {% if admin_crumbs %}<span aria-hidden="true">›</span>{% endif %}
+  <span aria-current="page">{{ current }}</span>
+</nav>

@@ -1,0 +1,4 @@
+<li class="{{ tags }}">
+  <span role="{% if level == DEFAULT_MESSAGE_LEVELS.ERROR %}alert{% else %}status{% endif %}">{{ text }}</span>
+  <button type="button" class="notice-dismiss" data-dismiss-notice aria-label="Закрыть уведомление" hidden>×</button>
+</li>

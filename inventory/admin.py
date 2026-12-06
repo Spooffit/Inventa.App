@@ -22,6 +22,8 @@ class InventaAdminAuthenticationForm(AdminAuthenticationForm):
 
 class InventaAdminSite(admin.AdminSite):
     login_form = InventaAdminAuthenticationForm
+    login_template = "inventory/admin/login.html"
+    index_template = "inventory/admin/index.html"
     site_header = "Администрирование Inventa"
     site_title = "Inventa"
     index_title = "Управление системой"

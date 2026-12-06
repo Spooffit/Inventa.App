@@ -47,8 +47,12 @@ def validate_pdf(content):
         if reader.is_encrypted:
             raise ValidationError("Загрузите PDF без шифрования.")
         if len(reader.pages) == 0:
-            raise ValidationError("PDF должен содержать хотя бы одну страницу.")
-    except (PyPdfError, KeyError, TypeError, ValueError, RecursionError) as error:
+            raise ValidationError(
+                "PDF должен содержать хотя бы одну страницу."
+            )
+    except (
+        PyPdfError, KeyError, TypeError, ValueError, RecursionError
+    ) as error:
         raise ValidationError(
             "PDF повреждён или не соответствует расширению файла."
         ) from error

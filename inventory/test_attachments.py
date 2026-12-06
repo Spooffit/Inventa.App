@@ -116,7 +116,9 @@ class EquipmentAttachmentTests(TestCase):
                 staff_download = url(
                     "staff-equipment-attachment", self.issued.pk, entry.pk
                 )
-                self.assertContains(self.client.get(url("staff-equipment")), card)
+                self.assertContains(
+                    self.client.get(url("staff-equipment")), card
+                )
                 self.assertContains(self.client.get(card), staff_download)
                 self.verify_download(staff_download, name, kind, content)
 
@@ -144,7 +146,10 @@ class EquipmentAttachmentTests(TestCase):
             ("broken.jpg", image_bytes("JPEG")[:-20]),
             ("broken.png", image_bytes("PNG")[:-20]),
             ("protected.pdf", pdf_bytes(encrypted=True)),
-            ("too-many-pixels.png", image_bytes("PNG", dimensions=(5000, 4801))),
+            (
+                "too-many-pixels.png",
+                image_bytes("PNG", dimensions=(5000, 4801)),
+            ),
         ):
             with self.subTest(name=name):
                 response = self.post_file(name, content)

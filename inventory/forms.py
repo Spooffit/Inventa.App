@@ -10,7 +10,9 @@ class EquipmentAttachmentForm(forms.Form):
             "JPEG, PNG или PDF без шифрования. До 2 МиБ на файл "
             "и до 24 мегапикселей на изображение."
         ),
-        widget=forms.ClearableFileInput(attrs={"accept": ".jpg,.jpeg,.png,.pdf"}),
+        widget=forms.ClearableFileInput(
+            attrs={"accept": ".jpg,.jpeg,.png,.pdf"}
+        ),
     )
 
 

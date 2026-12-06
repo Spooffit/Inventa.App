@@ -83,6 +83,41 @@ tbody tr:last-child > * { border-bottom: 0; }
 .row-links a { display: block; }
 .messages, .errorlist { padding: 0; margin: 0 0 .85rem; list-style: none; }
 .messages li, .errorlist li { border-radius: .4rem; padding: .45rem .7rem; }
+.messages { display: grid; gap: .5rem; }
+.messages li {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: .65rem;
+  background: white;
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.messages-floating {
+  position: fixed;
+  z-index: 20;
+  inset-inline-end: 1rem;
+  inset-block-end: 1rem;
+  width: min(28rem, calc(100% - 2rem));
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: .25rem;
+  margin: 0;
+  filter: drop-shadow(0 .3rem .6rem #13294526);
+}
+.notice-dismiss {
+  flex: none;
+  min-width: 2rem;
+  min-height: 2rem;
+  border: 0;
+  border-radius: .25rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 1.3rem;
+  line-height: 1;
+}
+.notice-dismiss:hover { background: #13294512; }
 .messages .success { background: #dfefe6; color: #174629; }
 .messages .error, .errorlist li { background: #fce8e7; color: #852820; }
 .facts { display: grid; grid-template-columns: minmax(8rem, 12rem) 1fr; gap: .55rem; }
@@ -96,7 +131,7 @@ tbody tr:last-child > * { border-bottom: 0; }
   .facts dd { margin-bottom: .5rem; }
 }
 @media print {
-  .top, .workspace-nav, .crumbs, .print-action, footer { display: none; }
+  .top, .workspace-nav, .crumbs, .messages, .print-action, footer { display: none; }
   :root { background: white; }
   .panel { border: 0; padding: 0; }
 }

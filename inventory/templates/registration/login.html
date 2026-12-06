@@ -1,7 +1,9 @@
 {% extends "inventory/base.html" %}
 {% block document_title %}Вход · Inventa{% endblock %}
 {% block page_title %}<h1>Вход в Inventa</h1>{% endblock %}
-{% block breadcrumbs %}{% endblock %}
+{% block breadcrumbs %}
+  {% include "inventory/home_breadcrumbs.html" with current="Вход" only %}
+{% endblock %}
 {% block content %}
   <section class="panel form-panel" aria-label="Вход">
     <form method="post">

@@ -34,10 +34,16 @@
         <span aria-current="page">{{ title }}</span>
       </nav>
     {% endblock %}
-    {% if messages %}
-      <ul class="messages" role="status">
-        {% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}
+    {% if messages or form.errors %}
+      <ul class="messages" aria-label="Уведомления" data-notices>
+        {% for message in messages %}
+          {% include "inventory/notice.html" with text=message level=message.level tags=message.tags %}
+        {% endfor %}
+        {% if form.errors %}
+          {% include "inventory/notice.html" with text="Не удалось выполнить действие. Проверьте сообщения в форме." level=DEFAULT_MESSAGE_LEVELS.ERROR tags="error" %}
+        {% endif %}
       </ul>
+      <script src="{% static 'inventory/notices.js' %}" defer></script>
     {% endif %}
     {% block page_title %}<h1>{{ title }}</h1>{% endblock %}
     {% block content %}{% endblock %}

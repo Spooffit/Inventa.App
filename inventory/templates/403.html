@@ -1,7 +1,9 @@
 {% extends "inventory/base.html" %}
 {% block document_title %}Доступ запрещён · Inventa{% endblock %}
 {% block page_title %}<h1>Доступ запрещён</h1>{% endblock %}
-{% block breadcrumbs %}{% endblock %}
+{% block breadcrumbs %}
+  {% include "inventory/home_breadcrumbs.html" with current="Доступ запрещён" only %}
+{% endblock %}
 {% block content %}
   <section class="panel" aria-label="Доступ запрещён">
     <p>У вашей учётной записи нет доступа к этой странице.</p>

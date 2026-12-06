@@ -34,8 +34,12 @@ class DeploymentSettingsTests(SimpleTestCase):
     def test_invalid_database_url_errors_without_echoing_input(self):
         from config.database import database_settings
 
-        with self.assertRaisesMessage(ImproperlyConfigured, "DATABASE_URL") as error:
-            database_settings("postgresql://db.example.com/test?unknown=fake-value")
+        with self.assertRaisesMessage(
+            ImproperlyConfigured, "DATABASE_URL"
+        ) as error:
+            database_settings(
+                "postgresql://db.example.com/test?unknown=fake-value"
+            )
         self.assertNotIn("fake-value", str(error.exception))
 
 
@@ -84,7 +88,9 @@ class DemoDataTests(TestCase):
             self.assertFalse(user.is_superuser)
             self.assertTrue(user.check_password(passwords[variable]))
             self.assertNotIn(passwords[variable], output)
-        self.assertTrue(roles.can_enter_admin(users.get(username="demo_admin")))
+        self.assertTrue(
+            roles.can_enter_admin(users.get(username="demo_admin"))
+        )
 
         states = set(models.Equipment.objects.values_list("status", flat=True))
         self.assertEqual(states, set(models.EquipmentStatus.values))
@@ -107,8 +113,12 @@ class DemoDataTests(TestCase):
         )
         with patch.dict(os.environ, self.passwords()):
             self.seed()
-        self.assertEqual(dict(users.values_list("username", "password")), hashes)
-        self.assertEqual(models.EquipmentOperation.objects.count(), operation_count)
+        self.assertEqual(
+            dict(users.values_list("username", "password")), hashes
+        )
+        self.assertEqual(
+            models.EquipmentOperation.objects.count(), operation_count
+        )
         self.assertEqual(
             models.Equipment.objects.get(inventory_number="DEMO-001").name,
             "Название после правки",
@@ -129,5 +139,7 @@ class DemoDataTests(TestCase):
             with self.assertRaisesMessage(CommandError, "demo_employee"):
                 self.seed()
         self.assertFalse(models.Department.objects.exists())
-        self.assertEqual(list(users.values_list("pk", flat=True)), [original.pk])
+        self.assertEqual(
+            list(users.values_list("pk", flat=True)), [original.pk]
+        )
         self.assertFalse(original.groups.exists())
