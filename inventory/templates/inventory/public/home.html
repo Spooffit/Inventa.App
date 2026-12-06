@@ -1,0 +1,36 @@
+{% extends "inventory/public/base.html" %}
+{% load static %}
+{% block page_title %}{% endblock %}
+{% block content %}
+  <section class="public-hero" aria-labelledby="hero-title">
+    <div class="public-hero-copy">
+      <h1 id="hero-title">Учёт оборудования</h1>
+      <p class="public-lede">Реестр оборудования, заявки на выдачу и возврат, история перемещений и инвентаризация в одной системе.</p>
+      <div class="actions">
+        {% if user.is_authenticated %}
+          <a class="button" href="{% url 'dashboard' %}">Открыть кабинет</a>
+        {% else %}
+          <a class="button" href="{% url 'login' %}">Войти в кабинет</a>
+        {% endif %}
+        <a class="button secondary" href="{% url 'public:about' %}">Как устроена Inventa</a>
+      </div>
+    </div>
+    <img class="public-hero-image" src="{% static 'inventory/equipment.webp' %}" width="1200" height="900" alt="Ноутбук, гарнитура, док-станция и инвентарная этикетка">
+  </section>
+
+  <section class="public-section" aria-labelledby="operations-title">
+    <h2 id="operations-title">Операции учёта</h2>
+    <div class="public-grid">
+      {% for page, label, description in processes %}
+        <article class="panel public-card">
+          <h3><a href="{% url 'public:'|add:page %}">{{ label }}</a></h3>
+          <p>{{ description }}</p>
+        </article>
+      {% endfor %}
+      <article class="panel public-card">
+        <h3><a href="{% url 'public:documents' %}">Документы и формы</a></h3>
+        <p>Посмотрите образцы акта передачи и инвентаризационной ведомости.</p>
+      </article>
+    </div>
+  </section>
+{% endblock %}
