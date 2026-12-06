@@ -271,3 +271,74 @@ def reject_request(*, actor, request_id, reason):
         note=reason,
     )
     return request
+
+
+@transaction.atomic
+def move_equipment(*, actor, equipment_id, destination_id):
+    _require_permission(actor, "change_equipment")
+    equipment = models.Equipment.objects.select_for_update().get(
+        pk=equipment_id
+    )
+    if equipment.status == models.EquipmentStatus.RETIRED:
+        raise ValidationError(
+            "Списанное оборудование недоступно для перемещения.",
+            code="equipment_retired",
+        )
+    destination = _active_location(destination_id)
+    if equipment.location_id == destination.pk:
+        raise ValidationError(
+            "Выберите другое место размещения.", code="same_location"
+        )
+    return _conduct_operation(
+        equipment=equipment,
+        actor=actor,
+        kind=models.OperationKind.MOVE,
+        status=equipment.status,
+        destination_id=destination.pk,
+        assignee_id=equipment.assigned_to_id,
+    )
+
+
+@transaction.atomic
+def retire_equipment(*, actor, equipment_id, reason):
+    _require_permission(actor, "change_equipment")
+    reason = (reason or "").strip()
+    if not reason:
+        raise ValidationError(
+            "Укажите основание списания.", code="retirement_reason_required"
+        )
+    equipment = models.Equipment.objects.select_for_update().get(
+        pk=equipment_id
+    )
+    if equipment.status == models.EquipmentStatus.RETIRED:
+        raise ValidationError(
+            "Оборудование уже списано.", code="equipment_retired"
+        )
+    if equipment.status == models.EquipmentStatus.ISSUED:
+        raise ValidationError(
+            "Перед списанием оформите возврат.", code="equipment_issued"
+        )
+    return _conduct_operation(
+        equipment=equipment,
+        actor=actor,
+        kind=models.OperationKind.RETIRE,
+        status=models.EquipmentStatus.RETIRED,
+        destination_id=None,
+        assignee_id=None,
+        reason=reason,
+    )
+
+
+def operation_history(*, actor, equipment_id=None):
+    _require_permission(actor, "view_equipmentoperation")
+    operations = models.EquipmentOperation.objects.all()
+    if not actor.has_perm("inventory.change_equipment"):
+        operations = operations.filter(
+            Q(from_assignee=actor) | Q(to_assignee=actor)
+        )
+    if equipment_id is not None:
+        operations = operations.filter(equipment_id=equipment_id)
+    return operations.select_related(
+        "equipment", "performed_by", "from_location", "to_location",
+        "from_assignee", "to_assignee",
+    ).order_by("-performed_at", "-pk")
