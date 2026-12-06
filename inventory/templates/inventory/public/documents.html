@@ -1,0 +1,21 @@
+{% extends "inventory/public/base.html" %}
+{% block content %}
+  <div class="public-documents">
+    <p class="public-lede">Здесь можно посмотреть и распечатать бланки. Заполненные акты DOCX и ведомости XLSX формируются из проведённых операций в кабинете.</p>
+    <div class="public-grid public-samples">
+      {% for heading, rows in samples %}
+        <section class="panel">
+          <h2>{{ heading }}</h2>
+          <table aria-label="{{ heading }}" class="public-blank">
+            <tbody>
+              {% for label in rows %}<tr><th scope="row">{{ label }}</th><td></td></tr>{% endfor %}
+            </tbody>
+          </table>
+        </section>
+      {% endfor %}
+    </div>
+    <div class="actions public-section print-action">
+      <button type="button" class="button" onclick="window.print()">Распечатать бланки</button>
+    </div>
+  </div>
+{% endblock %}

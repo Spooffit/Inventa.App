@@ -1,0 +1,14 @@
+{% extends "inventory/public/base.html" %}
+{% block content %}
+  <div class="public-article">
+    {% for question, answer in questions %}
+      <details class="panel public-question">
+        <summary>{{ question }}</summary>
+        <p>{{ answer }}</p>
+      </details>
+    {% endfor %}
+    <nav class="public-related" aria-label="Связанные страницы">
+      <a href="{% url 'public:feedback' %}">Задать вопрос через форму обратной связи</a>
+    </nav>
+  </div>
+{% endblock %}
