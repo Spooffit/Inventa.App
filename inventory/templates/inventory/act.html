@@ -1,0 +1,19 @@
+{% extends layout %}
+{% block content %}
+  <article class="panel">
+    <dl class="facts">
+      <dt>Вид операции</dt><dd>{{ entry.get_kind_display }}</dd>
+      <dt>Дата операции</dt><dd>{{ entry.performed_at|date:"d.m.Y H:i" }}</dd>
+      <dt>Оборудование</dt><dd>{{ entry.equipment }}</dd>
+      <dt>Место до передачи</dt><dd>{{ entry.from_location }}</dd>
+      <dt>Место после передачи</dt><dd>{{ entry.to_location }}</dd>
+      <dt>Передал</dt><dd>{{ entry.from_assignee|default:"—" }}</dd>
+      <dt>Получил</dt><dd>{{ entry.to_assignee|default:"—" }}</dd>
+      <dt>Оформил</dt><dd>{{ entry.performed_by }}</dd>
+    </dl>
+    <div class="actions print-action">
+      <a class="button" href="{% url act_download_route entry.pk %}">Скачать DOCX</a>
+      <button class="button secondary" type="button" onclick="window.print()">Печать</button>
+    </div>
+  </article>
+{% endblock %}

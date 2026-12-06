@@ -1,0 +1,19 @@
+{% extends "inventory/employee/base.html" %}
+{% block content %}
+  <div class="table-wrap">
+    <table aria-label="Мои акты">
+      <thead><tr><th>Документ</th><th>Дата</th><th>Оборудование</th><th>Операция</th><th>Файл</th></tr></thead>
+      <tbody>
+        {% for entry in entries %}
+          <tr>
+            <th scope="row"><a href="{% url 'inventory:employee-act' entry.pk %}">Акт №{{ entry.pk }}</a></th>
+            <td>{{ entry.performed_at|date:"d.m.Y H:i" }}</td>
+            <td>{{ entry.equipment }}</td>
+            <td>{{ entry.get_kind_display }}</td>
+            <td><a href="{% url 'inventory:employee-act-download' entry.pk %}" aria-label="Скачать акт №{{ entry.pk }} в DOCX">Скачать DOCX</a></td>
+          </tr>
+        {% empty %}<tr><td colspan="5">Актов пока нет.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}
