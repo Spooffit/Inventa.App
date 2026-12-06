@@ -1,0 +1,11 @@
+{% extends layout %}
+{% block content %}
+  <form method="post" class="panel form-panel">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="actions">
+      <button type="submit" class="button">Сохранить</button>
+      <a href="{{ back_url }}" class="button secondary">Отмена</a>
+    </div>
+  </form>
+{% endblock %}
