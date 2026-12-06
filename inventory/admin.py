@@ -1,0 +1,83 @@
+from django.contrib import admin
+from django.contrib.admin.forms import AdminAuthenticationForm
+from django.contrib.auth import get_user_model
+from django.contrib.auth.admin import GroupAdmin, UserAdmin
+from django.contrib.auth.models import Group
+from django.core.exceptions import ValidationError
+
+from . import models, roles
+
+
+class InventaAdminAuthenticationForm(AdminAuthenticationForm):
+    def confirm_login_allowed(self, user):
+        super().confirm_login_allowed(user)
+        if not roles.can_enter_admin(user):
+            raise ValidationError(
+                "У этой учётной записи нет доступа к админке.",
+                code="admin_access_denied",
+            )
+
+
+class InventaAdminSite(admin.AdminSite):
+    login_form = InventaAdminAuthenticationForm
+    site_header = "Администрирование Inventa"
+    site_title = "Inventa"
+    index_title = "Управление системой"
+
+    def has_permission(self, request):
+        return roles.can_enter_admin(request.user)
+
+    def get_app_list(self, request, app_label=None):
+        apps = super().get_app_list(request, app_label)
+        labels = {
+            "User": "Пользователи",
+            "Group": "Роли и права",
+            "Department": "Подразделения",
+            "Location": "Места размещения",
+            "EquipmentCategory": "Категории оборудования",
+            "EquipmentModel": "Модели оборудования",
+            "FeedbackMessage": "Обратная связь",
+        }
+        for app in apps:
+            app["name"] = {"auth": "Доступ", "inventory": "Учёт"}.get(
+                app["app_label"], app["name"]
+            )
+            for model in app["models"]:
+                model["name"] = labels.get(model["object_name"], model["name"])
+        return apps
+
+
+site = InventaAdminSite()
+
+
+@admin.register(get_user_model(), site=site)
+class ManagedUserAdmin(UserAdmin):
+    list_display = ("username", "email", "first_name", "last_name", "is_staff")
+    list_editable = ()
+
+    def get_queryset(self, request):
+        users = super().get_queryset(request)
+        if request.user.is_superuser:
+            return users
+        return users.filter(is_superuser=False, is_staff=False).exclude(
+            groups__name=roles.ADMINISTRATOR
+        )
+
+    def get_fieldsets(self, request, obj=None):
+        if request.user.is_superuser or obj is None:
+            return super().get_fieldsets(request, obj)
+        return (
+            (None, {"fields": ("username", "password")}),
+            ("Профиль", {"fields": ("first_name", "last_name", "email")}),
+            ("Доступ", {"fields": ("is_active", "groups")}),
+        )
+
+    def formfield_for_manytomany(self, db_field, request, **kwargs):
+        if db_field.name == "groups" and not request.user.is_superuser:
+            kwargs["queryset"] = Group.objects.filter(
+                name__in=(roles.SPECIALIST, roles.EMPLOYEE)
+            )
+        return super().formfield_for_manytomany(db_field, request, **kwargs)
+
+
+site.register(Group, GroupAdmin)
