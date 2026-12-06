@@ -1,0 +1,33 @@
+{% extends "inventory/base.html" %}
+{% load static %}
+{% block styles %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'inventory/public.css' %}">
+{% endblock %}
+{% block header %}
+  <header class="top">
+    <div class="shell top-row">
+      <a class="brand" href="{% url 'public:home' %}">Inventa</a>
+      {% if user.is_authenticated %}
+        <a class="button secondary" href="{% url 'dashboard' %}">Мой кабинет</a>
+      {% else %}
+        <a class="button secondary" href="{% url 'login' %}">Войти</a>
+      {% endif %}
+    </div>
+  </header>
+{% endblock %}
+{% block navigation %}
+  <nav class="workspace-nav public-nav" aria-label="Основное меню">
+    <div class="shell public-links">
+      {% for page, label in menu %}
+        <a href="{% url 'public:'|add:page %}"{% if page == current_page %} aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </div>
+  </nav>
+{% endblock %}
+{% block breadcrumbs %}
+  <nav class="crumbs public-crumbs" aria-label="Хлебные крошки">
+    {% if current_page != "home" %}<a href="{% url 'public:home' %}">Главная</a>{% endif %}
+    <span aria-current="page">{{ title }}</span>
+  </nav>
+{% endblock %}
