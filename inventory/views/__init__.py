@@ -11,4 +11,8 @@ from inventory import roles
 def dashboard(request):
     if roles.can_enter_admin(request.user):
         return redirect("admin:index")
+    if roles.has_role(request.user, roles.SPECIALIST):
+        return redirect("inventory:staff-equipment")
+    if roles.has_role(request.user, roles.EMPLOYEE):
+        return redirect("inventory:employee-equipment")
     raise PermissionDenied
