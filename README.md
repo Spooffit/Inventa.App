@@ -2,6 +2,8 @@
 
 Информационная система учёта оборудования организации. В проекте Django реализованы одиннадцать прикладных таблиц. Схема создаётся [начальной миграцией](inventory/migrations/0001_initial.py).
 
+[Открыть демонстрационный стенд Inventa](https://inventa-6jtq.onrender.com/)
+
 ## Локальный запуск
 
 Нужны Python 3.13 и PostgreSQL. Подготовьте пустую базу и роль с правами на создание таблиц в ней. Выполните в PowerShell из каталога приложения.
@@ -20,6 +22,24 @@ $env:PGUSER = "inventa"
 ```
 
 По умолчанию подключение идёт к `127.0.0.1:5432`. Для другого сервера задайте `PGHOST` и `PGPORT`. Если для локальной роли нужен пароль, передайте его через `PGPASSWORD`. Секреты и пароль передаются через окружение.
+
+## Восстановление из SQL
+
+В каталоге [`database`](database/) лежат [схема PostgreSQL 17](database/schema.sql) и [синтетические демонстрационные данные](database/demo-data.sql). Схема включает прикладные таблицы, ограничения, миграции Django и разрешения трёх ролей. Восстановление выполняйте в новой пустой базе.
+
+После настройки локального окружения из предыдущего раздела создайте пустую базу `inventa_restore` с владельцем `inventa`. С `psql` версии 17 выполните:
+
+```powershell
+$env:PGDATABASE = "inventa_restore"
+psql -X -v ON_ERROR_STOP=1 -f database/schema.sql -f database/demo-data.sql
+.\.venv\Scripts\python.exe manage.py migrate --check
+.\.venv\Scripts\python.exe manage.py changepassword demo_admin
+.\.venv\Scripts\python.exe manage.py changepassword demo_specialist
+.\.venv\Scripts\python.exe manage.py changepassword demo_employee
+.\.venv\Scripts\python.exe manage.py runserver
+```
+
+Команды `changepassword` предлагают задать пароль для каждой восстановленной записи. Для запуска с пустой схемой достаточно применить `database/schema.sql` и создать локального администратора через `createsuperuser`.
 
 ## Развёртывание на Render с Neon
 
@@ -45,11 +65,11 @@ python manage.py migrate --noinput
 python manage.py seed_demo
 ```
 
-| Пользователь | Раздел для проверки |
-| --- | --- |
-| `demo_admin` | `/admin/` — справочники и очередь обратной связи |
-| `demo_specialist` | `/login/` — реестр, заявки, журнал, акт DOCX и ведомость XLSX |
-| `demo_employee` | `/login/` — закреплённый ноутбук с вложением, заявки и собственные акты |
+| Пользователь | Пароль | Раздел для проверки |
+| --- | --- | --- |
+| `demo_admin` | Inv-E21C0028BC46C6397B6A5824C75B6231BCF9A977 | `/admin/` — справочники и очередь обратной связи |
+| `demo_specialist` | Inv-308650DFC25E2DDFACB78DC5E623C47035677510 | `/login/` — реестр, заявки, журнал, акт DOCX и ведомость XLSX |
+| `demo_employee` | Inv-925C3BE0DA0A410E0F92603FD89985BD9D196C9F | `/login/` — закреплённый ноутбук с вложением, заявки и собственные акты |
 
 Команда создаёт три единицы оборудования, проведённые операции, ожидающую заявку, закрытую ведомость, вложение и обращения. Повторный запуск сохраняет созданные записи, последующие правки и пароли. Подсказки по переменным окружения есть в [.env.example](.env.example). Django читает переменные из окружения процесса.
 
