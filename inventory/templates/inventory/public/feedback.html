@@ -1,0 +1,12 @@
+{% extends "inventory/public/base.html" %}
+{% block content %}
+  <p class="public-lede">Отправьте вопрос о работе Inventa или сообщите о проблеме. Обращение увидит администратор системы.</p>
+  <form method="post" class="panel form-panel">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="button">Отправить обращение</button>
+  </form>
+  <nav class="public-related" aria-label="Связанные страницы">
+    <a href="{% url 'public:faq' %}">Частые вопросы</a>
+  </nav>
+{% endblock %}
