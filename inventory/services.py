@@ -342,3 +342,85 @@ def operation_history(*, actor, equipment_id=None):
         "equipment", "performed_by", "from_location", "to_location",
         "from_assignee", "to_assignee",
     ).order_by("-performed_at", "-pk")
+
+
+@transaction.atomic
+def open_inventory(*, actor, location_id, title, note=None):
+    _require_permission(actor, "add_inventory")
+    location = _active_location(location_id, lock=True)
+    if models.Inventory.objects.filter(
+        location=location, status=models.InventoryStatus.OPEN
+    ).exists():
+        raise ValidationError(
+            "Для этого места уже открыта ведомость.", code="inventory_open"
+        )
+    inventory = _insert(models.Inventory(
+        location=location,
+        title=(title or "").strip(),
+        note=note,
+        opened_by=actor,
+    ))
+    snapshot = models.Equipment.objects.filter(location=location).exclude(
+        status=models.EquipmentStatus.RETIRED
+    ).values_list("pk", "inventory_number", "name")
+    models.InventoryItem.objects.bulk_create([
+        models.InventoryItem(
+            inventory=inventory,
+            equipment_id=equipment_id,
+            inventory_number_at_open=number,
+            equipment_name_at_open=name,
+        )
+        for equipment_id, number, name in snapshot
+    ])
+    return inventory
+
+
+def _open_inventory_for_update(inventory_id):
+    inventory = models.Inventory.objects.select_for_update().get(
+        pk=inventory_id
+    )
+    if inventory.status != models.InventoryStatus.OPEN:
+        raise ValidationError(
+            "Ведомость уже закрыта.", code="inventory_closed"
+        )
+    return inventory
+
+
+@transaction.atomic
+def record_inventory_result(
+    *, actor, inventory_id, item_id, result, note=None
+):
+    _require_permission(actor, "change_inventoryitem")
+    if result not in (
+        models.InventoryResult.FOUND, models.InventoryResult.MISSING
+    ):
+        raise ValidationError(
+            "Отметьте наличие или отсутствие оборудования.",
+            code="invalid_inventory_result",
+        )
+    inventory = _open_inventory_for_update(inventory_id)
+    item = models.InventoryItem.objects.get(pk=item_id, inventory=inventory)
+    item.result = result
+    item.note = note
+    item.checked_by = actor
+    item.checked_at = timezone.now()
+    item.save(update_fields=["result", "note", "checked_by", "checked_at"])
+    return item
+
+
+@transaction.atomic
+def close_inventory(*, actor, inventory_id):
+    _require_permission(actor, "change_inventory")
+    inventory = _open_inventory_for_update(inventory_id)
+    if models.InventoryItem.objects.filter(
+        inventory=inventory, result=models.InventoryResult.PENDING
+    ).exists():
+        raise ValidationError(
+            "Отметьте результат проверки по каждой строке.",
+            code="inventory_unchecked",
+        )
+    inventory.status = models.InventoryStatus.CLOSED
+    inventory.closed_by = actor
+    inventory.closed_at = timezone.now()
+    inventory.save(update_fields=["status", "closed_by", "closed_at"])
+    return inventory
