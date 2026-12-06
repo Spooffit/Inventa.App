@@ -1,0 +1,14 @@
+{% extends "inventory/base.html" %}
+{% block document_title %}Вход · Inventa{% endblock %}
+{% block page_title %}<h1>Вход в Inventa</h1>{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+{% block content %}
+  <section class="panel form-panel" aria-label="Вход">
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="button" type="submit">Войти</button>
+    </form>
+  </section>
+{% endblock %}
