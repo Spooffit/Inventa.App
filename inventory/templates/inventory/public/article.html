@@ -1,0 +1,25 @@
+{% extends "inventory/public/base.html" %}
+{% block content %}
+  <article class="public-article">
+    <p class="public-lede">{{ article.intro }}</p>
+    {% if article.steps %}
+      <section class="panel public-steps">
+        <h2>Порядок действий</h2>
+        <ol>
+          {% for step in article.steps %}<li>{{ step }}</li>{% endfor %}
+        </ol>
+      </section>
+    {% endif %}
+    {% for heading, description in article.sections %}
+      <section class="public-section">
+        <h2>{{ heading }}</h2>
+        <p>{{ description }}</p>
+      </section>
+    {% endfor %}
+    <nav class="public-related" aria-label="Связанные страницы">
+      {% for page, label in related %}
+        <a href="{% url 'public:'|add:page %}">{{ label }}</a>
+      {% endfor %}
+    </nav>
+  </article>
+{% endblock %}
