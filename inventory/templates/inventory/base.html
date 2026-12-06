@@ -1,0 +1,47 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block document_title %}{{ title|default:"Кабинет" }} · Inventa{% endblock %}</title>
+  {% block styles %}
+  <link rel="stylesheet" href="{% static 'inventory/workspace.css' %}">
+  {% endblock %}
+</head>
+<body>
+  {% block header %}
+  <header class="top">
+    <div class="shell top-row">
+      <a class="brand" href="{% url 'dashboard' %}">Inventa</a>
+      {% if user.is_authenticated %}
+        <div class="account">
+          <span>{{ user.get_full_name|default:user.username }}</span>
+          <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="button secondary">Выйти</button>
+          </form>
+        </div>
+      {% endif %}
+    </div>
+  </header>
+  {% endblock %}
+  {% block navigation %}{% endblock %}
+  <main class="shell">
+    {% block breadcrumbs %}
+      <nav class="crumbs" aria-label="Хлебные крошки">
+        <a href="{% url 'dashboard' %}">Кабинет</a>
+        <span aria-current="page">{{ title }}</span>
+      </nav>
+    {% endblock %}
+    {% if messages %}
+      <ul class="messages" role="status">
+        {% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}
+      </ul>
+    {% endif %}
+    {% block page_title %}<h1>{{ title }}</h1>{% endblock %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="shell">Тихонов Роман Станиславович</footer>
+</body>
+</html>
