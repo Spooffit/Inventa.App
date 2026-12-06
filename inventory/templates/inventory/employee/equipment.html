@@ -1,0 +1,18 @@
+{% extends "inventory/employee/base.html" %}
+{% block content %}
+  <div class="table-wrap">
+    <table aria-label="Закреплённое оборудование">
+      <thead><tr><th>Номер</th><th>Оборудование</th><th>Место</th><th>Состояние</th></tr></thead>
+      <tbody>
+        {% for entry in entries %}
+          <tr>
+            <th scope="row"><a href="{% url 'inventory:employee-equipment-detail' entry.pk %}">{{ entry.inventory_number }}</a></th>
+            <td>{{ entry.name }}<div class="muted">{{ entry.model }}</div></td>
+            <td>{{ entry.location }}</td>
+            <td>{{ entry.get_condition_display }}</td>
+          </tr>
+        {% empty %}<tr><td colspan="4">За вами пока ничего не закреплено.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

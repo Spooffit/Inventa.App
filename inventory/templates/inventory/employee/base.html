@@ -1,0 +1,12 @@
+{% extends "inventory/base.html" %}
+{% block navigation %}
+<nav class="workspace-nav" aria-label="Кабинет сотрудника">
+  <div class="shell links">
+    <a href="{% url 'inventory:employee-equipment' %}">Моё оборудование</a>
+    <a href="{% url 'inventory:employee-new-request' %}">Новая заявка</a>
+    <a href="{% url 'inventory:employee-requests' %}">Мои заявки</a>
+    <a href="{% url 'inventory:employee-history' %}">История операций</a>
+    <a href="{% url 'inventory:employee-acts' %}">Мои акты</a>
+  </div>
+</nav>
+{% endblock %}
