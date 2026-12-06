@@ -1,0 +1,44 @@
+{% extends layout %}
+{% block content %}
+  <article class="panel">
+    <dl class="facts">
+      <dt>Модель</dt><dd>{{ entry.model }}</dd>
+      <dt>Серийный номер</dt><dd>{{ entry.serial_number|default:"—" }}</dd>
+      <dt>Место размещения</dt><dd>{{ entry.location }}</dd>
+      <dt>Статус</dt><dd>{{ entry.get_status_display }}</dd>
+      <dt>Состояние</dt><dd>{{ entry.get_condition_display }}</dd>
+    </dl>
+
+    <h2>Вложения</h2>
+    {% if files %}
+      <div class="table-wrap">
+        <table aria-label="Вложения к оборудованию">
+          <thead><tr><th>Файл</th><th>Формат</th><th>Добавлен</th></tr></thead>
+          <tbody>
+            {% for file in files %}
+              <tr>
+                <td>
+                  <a href="{% url download_route entry.pk file.pk %}" aria-label="Скачать {{ file.original_name }}">{{ file.original_name }}</a>
+                </td>
+                <td>{{ file.get_content_type_display }}</td>
+                <td>{{ file.uploaded_at|date:"d.m.Y H:i" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p>К карточке пока не добавлены файлы.</p>
+    {% endif %}
+
+    {% if form %}
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button class="button" type="submit">Загрузить файл</button>
+      </form>
+    {% endif %}
+
+    <p><a href="{% url back_route %}">К списку оборудования</a></p>
+  </article>
+{% endblock %}
