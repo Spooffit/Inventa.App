@@ -1,5 +1,7 @@
 import os
 
+from .database import database_settings
+
 
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 DEBUG = os.environ.get("DJANGO_DEBUG") == "1"
@@ -43,16 +45,7 @@ TEMPLATES = [
 ]
 WSGI_APPLICATION = "config.wsgi.application"
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": os.environ.get("PGDATABASE", "inventa"),
-        "USER": os.environ.get("PGUSER", "inventa"),
-        "PASSWORD": os.environ.get("PGPASSWORD", ""),
-        "HOST": os.environ.get("PGHOST", "127.0.0.1"),
-        "PORT": os.environ.get("PGPORT", "5432"),
-    }
-}
+DATABASES = {"default": database_settings(os.environ.get("DATABASE_URL"))}
 
 
 AUTH_PASSWORD_VALIDATORS = [
