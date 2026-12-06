@@ -1,10 +1,11 @@
 from django import forms
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.contrib.admin.forms import AdminAuthenticationForm
 from django.contrib.auth import get_user_model
 from django.contrib.auth.admin import GroupAdmin, UserAdmin
 from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
+from django.utils import timezone
 
 from . import models, roles
 
@@ -133,3 +134,54 @@ class EquipmentModelAdmin(CatalogAdmin):
     list_select_related = ("category",)
     search_fields = ("name", "manufacturer")
     list_filter = ("category", "is_active")
+
+
+@admin.register(models.FeedbackMessage, site=site)
+class FeedbackAdmin(admin.ModelAdmin):
+    list_display = ("topic", "state", "submitted_at", "handled_by")
+    list_filter = ("status", "submitted_at")
+    list_select_related = ("handled_by",)
+    search_fields = ("subject", "sender_name", "email", "message")
+    actions = ("mark_handled", "archive_handled")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        # Only the list actions can change feedback.
+        return obj is None and super().has_change_permission(request)
+
+    @admin.display(description="Тема", ordering="subject")
+    def topic(self, entry):
+        return entry.subject
+
+    @admin.display(description="Статус", ordering="status")
+    def state(self, entry):
+        return entry.get_status_display()
+
+    @admin.action(permissions=["change"], description="Отметить обработанными")
+    def mark_handled(self, request, queryset):
+        count = queryset.filter(status=models.FeedbackStatus.NEW).update(
+            status=models.FeedbackStatus.HANDLED,
+            handled_by=request.user,
+            handled_at=timezone.now(),
+        )
+        self.message_user(
+            request, f"Отмечено обработанными: {count}",
+            messages.SUCCESS if count else messages.WARNING,
+        )
+
+    @admin.action(
+        permissions=["change"], description="Архивировать обработанные"
+    )
+    def archive_handled(self, request, queryset):
+        count = queryset.filter(status=models.FeedbackStatus.HANDLED).update(
+            status=models.FeedbackStatus.ARCHIVED,
+        )
+        self.message_user(
+            request, f"Перенесено в архив: {count}",
+            messages.SUCCESS if count else messages.WARNING,
+        )
