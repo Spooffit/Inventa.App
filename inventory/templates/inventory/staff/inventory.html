@@ -1,0 +1,36 @@
+{% extends "inventory/staff/base.html" %}
+{% block content %}
+  <div class="toolbar">
+    <p>{{ entry.location }} · {{ entry.get_status_display }}</p>
+    {% if entry.status == "open" %}
+      <form method="post" action="{% url 'inventory:staff-close-inventory' entry.pk %}">
+        {% csrf_token %}
+        <button class="button" type="submit">Закрыть ведомость</button>
+      </form>
+    {% elif perms.inventory.view_inventory %}
+      <a class="button" href="{% url 'inventory:staff-inventory-download' entry.pk %}">Скачать XLSX</a>
+    {% endif %}
+  </div>
+  {% if entry.note %}<p>{{ entry.note }}</p>{% endif %}
+  <div class="table-wrap">
+    <table aria-label="Строки ведомости">
+      <thead><tr><th>Номер</th><th>Оборудование</th><th>Результат</th><th>Примечание</th><th>Проверил</th>{% if entry.status == "open" %}<th>Действие</th>{% endif %}</tr></thead>
+      <tbody>
+        {% for item in items %}
+          <tr>
+            <th scope="row">{{ item.inventory_number_at_open }}</th>
+            <td>{{ item.equipment_name_at_open }}</td>
+            <td>{{ item.get_result_display }}</td>
+            <td>{{ item.note|default:"—" }}</td>
+            <td>{{ item.checked_by|default:"—" }}</td>
+            {% if entry.status == "open" %}
+              <td><a href="{% url 'inventory:staff-record-item' entry.pk item.pk %}">Отметить</a></td>
+            {% endif %}
+          </tr>
+        {% empty %}
+          <tr><td colspan="{% if entry.status == 'open' %}6{% else %}5{% endif %}">В этом месте нет оборудования для проверки.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

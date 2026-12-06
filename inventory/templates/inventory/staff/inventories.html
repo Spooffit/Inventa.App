@@ -1,0 +1,21 @@
+{% extends "inventory/staff/base.html" %}
+{% block content %}
+  <div class="toolbar">
+    <a class="button" href="{% url 'inventory:staff-open-inventory' %}">Открыть ведомость</a>
+  </div>
+  <div class="table-wrap">
+    <table aria-label="Инвентаризации">
+      <thead><tr><th>Ведомость</th><th>Место</th><th>Статус</th><th>Открыта</th></tr></thead>
+      <tbody>
+        {% for entry in entries %}
+          <tr>
+            <th scope="row"><a href="{% url 'inventory:staff-inventory' entry.pk %}">{{ entry.title }}</a></th>
+            <td>{{ entry.location }}</td>
+            <td>{{ entry.get_status_display }}</td>
+            <td>{{ entry.opened_at|date:"d.m.Y H:i" }}</td>
+          </tr>
+        {% empty %}<tr><td colspan="4">Ведомостей нет.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}
