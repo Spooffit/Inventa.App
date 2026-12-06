@@ -1,13 +1,20 @@
 import os
+from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
 
 from .database import database_settings
 
 
+BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
-DEBUG = os.environ.get("DJANGO_DEBUG") == "1"
+_on_render = os.environ.get("RENDER") == "true"
+DEBUG = not _on_render and os.environ.get("DJANGO_DEBUG") == "1"
 _hosts = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 ALLOWED_HOSTS = [host.strip() for host in _hosts.split(",") if host.strip()]
-
+_render_hostname = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+if _on_render and _render_hostname:
+    ALLOWED_HOSTS.append(_render_hostname)
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -45,8 +52,10 @@ TEMPLATES = [
 ]
 WSGI_APPLICATION = "config.wsgi.application"
 
-DATABASES = {"default": database_settings(os.environ.get("DATABASE_URL"))}
-
+_database_url = os.environ.get("DATABASE_URL")
+if _on_render and not _database_url:
+    raise ImproperlyConfigured("На Render задайте переменную DATABASE_URL.")
+DATABASES = {"default": database_settings(_database_url)}
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -72,6 +81,24 @@ LANGUAGE_CODE = "ru"
 TIME_ZONE = "Europe/Moscow"
 USE_TZ = True
 STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
+if _on_render:
+    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
+    STORAGES = {
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {
+            "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        },
+    }
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = True
+    # Render's instance probe must check PostgreSQL even over internal HTTP.
+    SECURE_REDIRECT_EXEMPT = [r"^health/$"]
+    SECURE_HSTS_SECONDS = 31536000
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 LOGIN_URL = "login"
