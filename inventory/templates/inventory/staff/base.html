@@ -1,0 +1,12 @@
+{% extends "inventory/base.html" %}
+{% block navigation %}
+<nav class="workspace-nav" aria-label="Кабинет специалиста">
+  <div class="shell links">
+    <a href="{% url 'inventory:staff-equipment' %}">Реестр</a>
+    <a href="{% url 'inventory:staff-register' %}">Постановка на учёт</a>
+    <a href="{% url 'inventory:staff-journal' %}">Журнал операций</a>
+    <a href="{% url 'inventory:staff-requests' %}">Входящие заявки</a>
+    <a href="{% url 'inventory:staff-inventories' %}">Инвентаризации</a>
+  </div>
+</nav>
+{% endblock %}
