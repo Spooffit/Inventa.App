@@ -10,4 +10,5 @@ urlpatterns = [
     path("admin/", site.urls),
     path("account/", dashboard, name="dashboard"),
     path("account/", include("inventory.urls")),
+    path("", include("inventory.public_urls")),
 ]
