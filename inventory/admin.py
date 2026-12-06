@@ -1,3 +1,4 @@
+from django import forms
 from django.contrib import admin
 from django.contrib.admin.forms import AdminAuthenticationForm
 from django.contrib.auth import get_user_model
@@ -81,3 +82,54 @@ class ManagedUserAdmin(UserAdmin):
 
 
 site.register(Group, GroupAdmin)
+
+
+class CatalogForm(forms.ModelForm):
+    class Meta:
+        labels = {
+            "code": "Код",
+            "name": "Название",
+            "description": "Описание",
+            "is_active": "Действует",
+            "department": "Подразделение",
+            "category": "Категория",
+            "manufacturer": "Производитель",
+        }
+
+
+class CatalogAdmin(admin.ModelAdmin):
+    form = CatalogForm
+    readonly_fields = ("created_at",)
+    list_display = ("display_name", "active")
+    list_filter = ("is_active",)
+    search_fields = ("name",)
+
+    @admin.display(description="Название", ordering="name")
+    def display_name(self, entry):
+        return entry.name
+
+    @admin.display(description="Действует", ordering="is_active", boolean=True)
+    def active(self, entry):
+        return entry.is_active
+
+
+@admin.register(models.Department, site=site)
+class DepartmentAdmin(CatalogAdmin):
+    search_fields = ("name", "code")
+
+
+@admin.register(models.Location, site=site)
+class LocationAdmin(CatalogAdmin):
+    list_select_related = ("department",)
+    list_filter = ("department", "is_active")
+    search_fields = ("name", "code", "department__name")
+
+
+site.register(models.EquipmentCategory, CatalogAdmin)
+
+
+@admin.register(models.EquipmentModel, site=site)
+class EquipmentModelAdmin(CatalogAdmin):
+    list_select_related = ("category",)
+    search_fields = ("name", "manufacturer")
+    list_filter = ("category", "is_active")
