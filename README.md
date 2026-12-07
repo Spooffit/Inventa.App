@@ -32,7 +32,7 @@ $env:PGUSER = "inventa"
 ```powershell
 $env:PGDATABASE = "inventa_restore"
 psql -X -v ON_ERROR_STOP=1 -f database/schema.sql -f database/demo-data.sql
-.\.venv\Scripts\python.exe manage.py migrate --check
+.\.venv\Scripts\python.exe manage.py migrate --noinput
 .\.venv\Scripts\python.exe manage.py changepassword demo_admin
 .\.venv\Scripts\python.exe manage.py changepassword demo_specialist
 .\.venv\Scripts\python.exe manage.py changepassword demo_employee

@@ -68,10 +68,12 @@ class FeedbackStatus(models.TextChoices):
 class EquipmentCategory(models.Model):
     name = models.CharField(max_length=100, unique=True)
     description = models.TextField(null=True, blank=True)
-    is_active = models.BooleanField(default=True)
-    created_at = models.DateTimeField(default=timezone.now)
+    is_active = models.BooleanField("Действует", default=True)
+    created_at = models.DateTimeField("Создано", default=timezone.now)
 
     class Meta:
+        verbose_name = "категория оборудования"
+        verbose_name_plural = "категории оборудования"
         db_table = "equipment_categories"
         constraints = [
             models.CheckConstraint(
@@ -84,14 +86,18 @@ class EquipmentCategory(models.Model):
 
 
 class EquipmentModel(models.Model):
-    category = models.ForeignKey(EquipmentCategory, on_delete=models.PROTECT)
+    category = models.ForeignKey(
+        EquipmentCategory, on_delete=models.PROTECT, verbose_name="Категория"
+    )
     manufacturer = models.CharField(max_length=100)
     name = models.CharField(max_length=120)
     description = models.TextField(null=True, blank=True)
-    is_active = models.BooleanField(default=True)
-    created_at = models.DateTimeField(default=timezone.now)
+    is_active = models.BooleanField("Действует", default=True)
+    created_at = models.DateTimeField("Создано", default=timezone.now)
 
     class Meta:
+        verbose_name = "модель оборудования"
+        verbose_name_plural = "модели оборудования"
         db_table = "equipment_models"
         constraints = [
             models.UniqueConstraint(
@@ -114,10 +120,12 @@ class Department(models.Model):
     code = UpperCodeField(max_length=32, unique=True)
     name = models.CharField(max_length=120)
     description = models.TextField(null=True, blank=True)
-    is_active = models.BooleanField(default=True)
-    created_at = models.DateTimeField(default=timezone.now)
+    is_active = models.BooleanField("Действует", default=True)
+    created_at = models.DateTimeField("Создано", default=timezone.now)
 
     class Meta:
+        verbose_name = "подразделение"
+        verbose_name_plural = "подразделения"
         db_table = "departments"
         constraints = [
             models.CheckConstraint(
@@ -132,15 +140,18 @@ class Department(models.Model):
 
 class Location(models.Model):
     department = models.ForeignKey(
-        Department, on_delete=models.PROTECT, db_index=False
+        Department, on_delete=models.PROTECT, db_index=False,
+        verbose_name="Подразделение"
     )
     code = UpperCodeField(max_length=32)
     name = models.CharField(max_length=120)
     description = models.TextField(null=True, blank=True)
-    is_active = models.BooleanField(default=True)
-    created_at = models.DateTimeField(default=timezone.now)
+    is_active = models.BooleanField("Действует", default=True)
+    created_at = models.DateTimeField("Создано", default=timezone.now)
 
     class Meta:
+        verbose_name = "место размещения"
+        verbose_name_plural = "места размещения"
         db_table = "locations"
         constraints = [
             models.UniqueConstraint(
@@ -183,6 +194,8 @@ class Equipment(models.Model):
     registered_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
+        verbose_name = "единица оборудования"
+        verbose_name_plural = "единицы оборудования"
         db_table = "equipment"
         indexes = [
             models.Index(
@@ -250,6 +263,8 @@ class EquipmentRequest(models.Model):
     decision_note = models.TextField(null=True, blank=True)
 
     class Meta:
+        verbose_name = "заявка на оборудование"
+        verbose_name_plural = "заявки на оборудование"
         db_table = "equipment_requests"
         indexes = [
             models.Index(
@@ -361,6 +376,8 @@ class EquipmentOperation(models.Model):
     reason = models.TextField(null=True, blank=True)
 
     class Meta:
+        verbose_name = "операция учёта"
+        verbose_name_plural = "операции учёта"
         db_table = "equipment_operations"
         indexes = [
             models.Index(
@@ -466,6 +483,8 @@ class Inventory(models.Model):
     note = models.TextField(null=True, blank=True)
 
     class Meta:
+        verbose_name = "инвентаризация"
+        verbose_name_plural = "инвентаризации"
         db_table = "inventories"
         constraints = [
             models.CheckConstraint(
@@ -520,6 +539,8 @@ class InventoryItem(models.Model):
     checked_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
+        verbose_name = "позиция ведомости"
+        verbose_name_plural = "позиции ведомости"
         db_table = "inventory_items"
         constraints = [
             models.UniqueConstraint(
@@ -568,6 +589,8 @@ class EquipmentAttachment(models.Model):
     uploaded_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
+        verbose_name = "вложение к оборудованию"
+        verbose_name_plural = "вложения к оборудованию"
         db_table = "equipment_attachments"
         constraints = [
             models.CheckConstraint(
@@ -603,24 +626,27 @@ class EquipmentAttachment(models.Model):
 
 
 class FeedbackMessage(models.Model):
-    subject = models.CharField(max_length=120)
-    sender_name = models.CharField(max_length=120)
-    email = models.EmailField(max_length=254)
-    message = models.TextField()
+    subject = models.CharField("Тема", max_length=120)
+    sender_name = models.CharField("Имя отправителя", max_length=120)
+    email = models.EmailField("Электронная почта", max_length=254)
+    message = models.TextField("Сообщение")
     status = models.CharField(
-        max_length=12, choices=FeedbackStatus, default=FeedbackStatus.NEW
+        "Статус", max_length=12, choices=FeedbackStatus, default=FeedbackStatus.NEW
     )
-    submitted_at = models.DateTimeField(default=timezone.now)
+    submitted_at = models.DateTimeField("Отправлено", default=timezone.now)
     handled_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
         null=True,
         blank=True,
         related_name="handled_feedback_messages",
+        verbose_name="Обработал",
     )
-    handled_at = models.DateTimeField(null=True, blank=True)
+    handled_at = models.DateTimeField("Обработано", null=True, blank=True)
 
     class Meta:
+        verbose_name = "обращение"
+        verbose_name_plural = "обращения"
         db_table = "feedback_messages"
         constraints = [
             models.CheckConstraint(

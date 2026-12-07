@@ -1,7 +1,9 @@
 from io import StringIO
 
+from django.contrib.admin.models import ADDITION, LogEntry
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
+from django.contrib.contenttypes.models import ContentType
 from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
@@ -61,6 +63,75 @@ class InterfaceTests(TestCase):
         self.client.force_login(self.administrator)
         response = self.client.get(reverse("admin:index"))
         self.assert_breadcrumbs(response, "Управление системой")
+
+    def test_admin_catalog_and_feedback_use_russian_labels(self):
+        category = models.EquipmentCategory.objects.create(name="Ноутбуки")
+        models.EquipmentCategory.objects.create(name="Мониторы")
+        models.Department.objects.create(code="IT", name="ИТ")
+        models.Department.objects.create(code="HR", name="Кадры")
+        models.FeedbackMessage.objects.create(
+            subject="Справка", sender_name="Мария",
+            email="visitor@example.test", message="Вопрос об учёте",
+        )
+        LogEntry.objects.create(
+            user=self.administrator,
+            content_type=ContentType.objects.get_for_model(category),
+            object_id=str(category.pk),
+            object_repr=str(category),
+            action_flag=ADDITION,
+        )
+        self.client.force_login(self.administrator)
+        for model, labels in (
+            ("department", ("Подразделения", "Действует")),
+            ("location", ("Места размещения", "Подразделение")),
+            ("equipmentcategory", ("Категории оборудования", "Действует")),
+            ("equipmentmodel", ("Модели оборудования", "Категория")),
+            ("feedbackmessage", ("Обращения", "Отправлено", "Обработал")),
+        ):
+            with self.subTest(model=model):
+                url = reverse(f"admin:inventory_{model}_changelist")
+                response = self.client.get(url)
+                self.assertInHTML(
+                    '<a href="/admin/inventory/">Учёт</a>',
+                    response.content.decode(),
+                )
+                for label in labels:
+                    self.assertContains(response, label)
+        categories = self.client.get(
+            reverse("admin:inventory_equipmentcategory_changelist")
+        )
+        self.assertContains(categories, "<h1>Категории оборудования</h1>")
+        self.assertContains(categories, "Добавить запись")
+        self.assertContains(categories, 'alt="Да"')
+        self.assertNotContains(categories, 'alt="True"')
+        category_add = self.client.get(
+            reverse("admin:inventory_equipmentcategory_add")
+        )
+        self.assertContains(category_add, "Создано")
+        self.assertNotContains(category_add, "Добавить категория оборудования")
+        dashboard = self.client.get(reverse("admin:index"))
+        self.assertContains(dashboard, ">Категория оборудования</span>")
+
+    def test_admin_role_permissions_have_russian_labels(self):
+        group = Group.objects.get(name=roles.ADMINISTRATOR)
+        url = reverse("admin:auth_group_change", args=[group.pk])
+        self.client.force_login(self.administrator)
+        response = self.client.get(url)
+        self.assertContains(response, "Добавление: Учёт | категория оборудования")
+        self.assertNotContains(response, "Can add equipment category")
+        user_page = self.client.get(
+            reverse("admin:auth_user_change", args=[self.specialist.pk])
+        )
+        self.assertContains(
+            user_page, "Добавление: Учёт | категория оборудования"
+        )
+        group.user_set.add(self.specialist)
+        self.specialist.is_staff = True
+        self.specialist.save(update_fields=["is_staff"])
+        self.client.force_login(self.specialist)
+        self.assertContains(
+            self.client.get(url), "Добавление: Учёт | категория оборудования"
+        )
 
     def test_public_feedback_success_notice_is_shown_once(self):
         address = reverse("public:feedback")

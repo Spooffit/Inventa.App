@@ -5,7 +5,10 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.admin import GroupAdmin, UserAdmin
 from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
+from django.templatetags.static import static
 from django.utils import timezone
+from django.utils.html import format_html
+from django.utils.text import capfirst
 
 from . import models, roles
 
@@ -36,16 +39,11 @@ class InventaAdminSite(admin.AdminSite):
         labels = {
             "User": "Пользователи",
             "Group": "Роли и права",
-            "Department": "Подразделения",
-            "Location": "Места размещения",
-            "EquipmentCategory": "Категории оборудования",
-            "EquipmentModel": "Модели оборудования",
             "FeedbackMessage": "Обратная связь",
         }
         for app in apps:
-            app["name"] = {"auth": "Доступ", "inventory": "Учёт"}.get(
-                app["app_label"], app["name"]
-            )
+            if app["app_label"] == "auth":
+                app["name"] = "Доступ"
             for model in app["models"]:
                 model["name"] = labels.get(model["object_name"], model["name"])
         return apps
@@ -54,10 +52,41 @@ class InventaAdminSite(admin.AdminSite):
 site = InventaAdminSite()
 
 
+def permission_label(permission):
+    action, _, model = permission.codename.partition("_")
+    actions = {
+        "add": "Добавление",
+        "change": "Изменение",
+        "delete": "Удаление",
+        "view": "Просмотр",
+    }
+    if model != permission.content_type.model or action not in actions:
+        return str(permission)
+    return f"{actions[action]}: {permission.content_type.app_labeled_name}"
+
+
+def localize_permission_choices(field):
+    if field is not None:
+        field.queryset = field.queryset.select_related("content_type")
+        field.label_from_instance = permission_label
+    return field
+
+
+def boolean_icon(value):
+    filename, label = ("icon-yes.svg", "Да") if value else ("icon-no.svg", "Нет")
+    return format_html(
+        '<img src="{}" alt="{}">', static(f"admin/img/{filename}"), label
+    )
+
+
 @admin.register(get_user_model(), site=site)
 class ManagedUserAdmin(UserAdmin):
-    list_display = ("username", "email", "first_name", "last_name", "is_staff")
+    list_display = ("username", "email", "first_name", "last_name", "staff_status")
     list_editable = ()
+
+    @admin.display(description="Статус персонала", ordering="is_staff")
+    def staff_status(self, user):
+        return boolean_icon(user.is_staff)
 
     def get_queryset(self, request):
         users = super().get_queryset(request)
@@ -81,10 +110,36 @@ class ManagedUserAdmin(UserAdmin):
             kwargs["queryset"] = Group.objects.filter(
                 name__in=(roles.SPECIALIST, roles.EMPLOYEE)
             )
-        return super().formfield_for_manytomany(db_field, request, **kwargs)
+        field = super().formfield_for_manytomany(db_field, request, **kwargs)
+        if db_field.name == "user_permissions":
+            return localize_permission_choices(field)
+        return field
 
 
-site.register(Group, GroupAdmin)
+@admin.register(Group, site=site)
+class ManagedGroupAdmin(GroupAdmin):
+    def formfield_for_manytomany(self, db_field, request, **kwargs):
+        field = super().formfield_for_manytomany(db_field, request, **kwargs)
+        if db_field.name == "permissions":
+            return localize_permission_choices(field)
+        return field
+
+    def get_fields(self, request, obj=None):
+        if obj is not None and not self.has_change_permission(request, obj):
+            return ("name", "permission_summary")
+        return super().get_fields(request, obj)
+
+    def get_readonly_fields(self, request, obj=None):
+        if obj is not None and not self.has_change_permission(request, obj):
+            return ("name", "permission_summary")
+        return super().get_readonly_fields(request, obj)
+
+    @admin.display(description="Права доступа")
+    def permission_summary(self, group):
+        return ", ".join(
+            permission_label(permission)
+            for permission in group.permissions.select_related("content_type")
+        ) or self.get_empty_value_display()
 
 
 class CatalogForm(forms.ModelForm):
@@ -93,15 +148,21 @@ class CatalogForm(forms.ModelForm):
             "code": "Код",
             "name": "Название",
             "description": "Описание",
-            "is_active": "Действует",
-            "department": "Подразделение",
-            "category": "Категория",
             "manufacturer": "Производитель",
         }
 
 
-class CatalogAdmin(admin.ModelAdmin):
+class InventoryAdmin(admin.ModelAdmin):
+    def changelist_view(self, request, extra_context=None):
+        context = {"title": capfirst(self.opts.verbose_name_plural)}
+        context.update(extra_context or {})
+        return super().changelist_view(request, extra_context=context)
+
+
+class CatalogAdmin(InventoryAdmin):
     form = CatalogForm
+    add_form_template = "inventory/admin/catalog_add.html"
+    change_list_template = "inventory/admin/catalog_list.html"
     readonly_fields = ("created_at",)
     list_display = ("display_name", "active")
     list_filter = ("is_active",)
@@ -111,9 +172,14 @@ class CatalogAdmin(admin.ModelAdmin):
     def display_name(self, entry):
         return entry.name
 
-    @admin.display(description="Действует", ordering="is_active", boolean=True)
+    @admin.display(description="Действует", ordering="is_active")
     def active(self, entry):
-        return entry.is_active
+        return boolean_icon(entry.is_active)
+
+    def add_view(self, request, form_url="", extra_context=None):
+        context = {"title": "Добавление записи"}
+        context.update(extra_context or {})
+        return super().add_view(request, form_url, extra_context=context)
 
 
 @admin.register(models.Department, site=site)
@@ -139,7 +205,7 @@ class EquipmentModelAdmin(CatalogAdmin):
 
 
 @admin.register(models.FeedbackMessage, site=site)
-class FeedbackAdmin(admin.ModelAdmin):
+class FeedbackAdmin(InventoryAdmin):
     list_display = ("topic", "state", "submitted_at", "handled_by")
     list_filter = ("status", "submitted_at")
     list_select_related = ("handled_by",)
