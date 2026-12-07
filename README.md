@@ -23,6 +23,17 @@ $env:PGUSER = "inventa"
 
 По умолчанию подключение идёт к `127.0.0.1:5432`. Для другого сервера задайте `PGHOST` и `PGPORT`. Если для локальной роли нужен пароль, передайте его через `PGPASSWORD`. Секреты и пароль передаются через окружение.
 
+## Запуск в Docker
+
+Создайте пустую PostgreSQL и задайте в локальном файле `.env.docker` случайный `DJANGO_SECRET_KEY` и параметры подключения `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`. Вместо параметров `PG*` можно указать `DATABASE_URL`. Для PostgreSQL на компьютере с Docker Desktop используйте `PGHOST=host.docker.internal`.
+
+```powershell
+docker build -t inventa .
+docker run --rm -p 127.0.0.1:8000:8000 --env-file .env.docker inventa
+```
+
+Контейнер применяет миграции, настраивает роли и запускает Gunicorn. Сайт доступен по адресу [http://localhost:8000/](http://localhost:8000/), проверка подключения к базе — по пути `/health/`. Для собственного домена задайте `DJANGO_ALLOWED_HOSTS`.
+
 ## Восстановление из SQL
 
 В каталоге [`database`](database/) лежат [схема PostgreSQL 17](database/schema.sql) и [синтетические демонстрационные данные](database/demo-data.sql). Схема включает прикладные таблицы, ограничения, миграции Django и разрешения трёх ролей. Восстановление выполняйте в новой пустой базе.

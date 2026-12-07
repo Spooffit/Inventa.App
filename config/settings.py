@@ -83,7 +83,7 @@ USE_TZ = True
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
-if _on_render:
+if _on_render or os.environ.get("DJANGO_SERVE_STATIC") == "1":
     MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
     STORAGES = {
         "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
@@ -93,6 +93,8 @@ if _on_render:
             ),
         },
     }
+
+if _on_render:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_SSL_REDIRECT = True
     # Render's instance probe must check PostgreSQL even over internal HTTP.
