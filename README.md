@@ -5,7 +5,7 @@
 [Открыть демонстрационный стенд Inventa](https://inventa-6jtq.onrender.com/) - холодный старт требует около 1 минуты.
 
 | Пользователь | Пароль |
-| --- | --- | --- |
+| --- | --- |
 | `demo_admin` | Inv-E21C0028BC46C6397B6A5824C75B6231BCF9A977 |
 | `demo_specialist` | Inv-308650DFC25E2DDFACB78DC5E623C47035677510 |
 | `demo_employee` | Inv-925C3BE0DA0A410E0F92603FD89985BD9D196C9F |
